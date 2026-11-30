@@ -8,6 +8,8 @@ export const createEmployee = async (employeeData, { toast } = {}) => {
     return {
       success: false,
       error: error.message,
+      data: error.data,
+      status: error.status,
     };
   }
 };

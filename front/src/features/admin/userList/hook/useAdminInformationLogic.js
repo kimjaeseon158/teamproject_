@@ -1,5 +1,10 @@
 import { useState, useEffect } from "react";
-import { formatPhoneNumber, formatResidentNumber, validateEmployeeForm } from "../utils/format";
+import {
+  formatPhoneNumber,
+  formatResidentNumber,
+  getFormattedCaretPosition,
+  validateEmployeeForm,
+} from "../utils/format";
 
 export function useAdminInformationLogic(person, onClose, onSave, toast) {
   const [errors, setErrors] = useState({});
@@ -24,8 +29,23 @@ export function useAdminInformationLogic(person, onClose, onSave, toast) {
     setErrors({});
   }, [person]);
 
+  const preserveFormattedCaret = (input, rawValue, formattedValue) => {
+    const selectionStart = input.selectionStart;
+    if (selectionStart === null) return;
+
+    const digitCountBeforeCaret = rawValue.slice(0, selectionStart).replace(/\D/g, "").length;
+    const nextCaret = getFormattedCaretPosition(formattedValue, digitCountBeforeCaret);
+
+    requestAnimationFrame(() => {
+      if (document.activeElement === input) {
+        input.setSelectionRange(nextCaret, nextCaret);
+      }
+    });
+  };
+
   const handleChange = (e) => {
-    const { name, value } = e.target;
+    const input = e.currentTarget;
+    const { name, value } = input;
     setErrors((current) => {
       if (!current[name]) return current;
       const next = { ...current };
@@ -34,10 +54,12 @@ export function useAdminInformationLogic(person, onClose, onSave, toast) {
     });
 
     if (name === "resident_number") {
+      const formattedValue = formatResidentNumber(value);
       setFormData((prev) => ({
         ...prev,
-        resident_number: formatResidentNumber(value),
+        resident_number: formattedValue,
       }));
+      preserveFormattedCaret(input, value, formattedValue);
       return;
     }
 
@@ -46,10 +68,12 @@ export function useAdminInformationLogic(person, onClose, onSave, toast) {
       if (!numeric.startsWith("010")) {
         numeric = "010";
       }
+      const formattedValue = formatPhoneNumber(numeric);
       setFormData((prev) => ({
         ...prev,
-        phone_number: formatPhoneNumber(numeric),
+        phone_number: formattedValue,
       }));
+      preserveFormattedCaret(input, value, formattedValue);
       return;
     }
 
@@ -79,6 +103,7 @@ export function useAdminInformationLogic(person, onClose, onSave, toast) {
 
   return {
     formData,
+    setFormData,
     errors,
     handleChange,
     handleSubmit,

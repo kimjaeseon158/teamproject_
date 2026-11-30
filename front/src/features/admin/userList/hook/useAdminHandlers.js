@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { deleteEmployees } from "../api/adminPageDelete";
 import { updateEmployee } from "../api/adminPageUpdate";
-import { formatResidentNumber, getEmployeeSaveErrorMessage } from "../utils/format";
+import { formatResidentNumber, getEmployeeSaveErrorMessage, getEmployeeSuccessMessage } from "../utils/format";
 
 const initialSearchForm = {
   user_name: "",
@@ -10,7 +10,9 @@ const initialSearchForm = {
 
 export function useAdminHandlers(state, toast, loadEmployees) {
   const [showAllLoading, setShowAllLoading] = useState(false);
+  const [deleteLoading, setDeleteLoading] = useState(false);
   const showAllPending = useRef(false);
+  const deletePending = useRef(false);
   const {
     setPeopleData,
     setPagination,
@@ -41,31 +43,47 @@ export function useAdminHandlers(state, toast, loadEmployees) {
   };
 
   const handleDeleteSelected = async () => {
+    if (deletePending.current) return false;
+
     const uuids = Object.entries(checkedItems)
       .filter(([, checked]) => checked)
       .map(([uuid]) => uuid);
 
     if (!uuids.length) return false;
 
-    const res = await deleteEmployees(uuids, { toast });
+    deletePending.current = true;
+    setDeleteLoading(true);
+    try {
+      const res = await deleteEmployees(uuids, { toast });
 
-    if (res?.success) {
-      setCheckedItems({});
-      await loadEmployees();
+      if (res?.success) {
+        setCheckedItems({});
+        await loadEmployees();
+        notify({
+          title: "삭제 완료",
+          description: getEmployeeSuccessMessage(res, `${uuids.length.toLocaleString()}명의 직원이 삭제되었습니다.`),
+          status: "success",
+        });
+        return true;
+      }
+
       notify({
-        title: "삭제 완료",
-        description: `${uuids.length.toLocaleString()}명의 직원이 삭제되었습니다.`,
-        status: "success",
+        title: "삭제 실패",
+        description: getEmployeeSaveErrorMessage(res, "선택한 직원을 삭제하지 못했습니다."),
+        status: "error",
       });
-      return true;
+      return false;
+    } catch (error) {
+      notify({
+        title: "삭제 실패",
+        description: getEmployeeSaveErrorMessage(error, "선택한 직원을 삭제하지 못했습니다."),
+        status: "error",
+      });
+      return false;
+    } finally {
+      deletePending.current = false;
+      setDeleteLoading(false);
     }
-
-    notify({
-      title: "삭제 실패",
-      description: res?.error || "선택한 직원을 삭제하지 못했습니다.",
-      status: "error",
-    });
-    return false;
   };
 
   const handleSave = async (person) => {
@@ -80,7 +98,7 @@ export function useAdminHandlers(state, toast, loadEmployees) {
       setSelectedPerson(null);
       notify({
         title: "수정 완료",
-        description: "직원 정보가 수정되었습니다.",
+        description: getEmployeeSuccessMessage(res, "직원 정보가 수정되었습니다."),
         status: "success",
       });
       return true;
@@ -88,7 +106,7 @@ export function useAdminHandlers(state, toast, loadEmployees) {
 
     notify({
       title: "수정 실패",
-      description: getEmployeeSaveErrorMessage(res?.error, "직원 정보를 저장하지 못했습니다. 잠시 후 다시 시도해 주세요."),
+      description: getEmployeeSaveErrorMessage(res, "직원 정보를 저장하지 못했습니다. 잠시 후 다시 시도해 주세요."),
       status: "error",
     });
     return false;
@@ -184,6 +202,7 @@ export function useAdminHandlers(state, toast, loadEmployees) {
 
   return {
     showAllLoading,
+    deleteLoading,
     openSearch,
     handleCheckboxChange,
     handleDeleteSelected,

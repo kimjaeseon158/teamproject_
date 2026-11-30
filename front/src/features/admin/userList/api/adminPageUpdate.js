@@ -14,7 +14,8 @@ export const updateEmployee = async (employeeData, { toast } = {}) => {
     if (result?.success === false) {
       return {
         success: false,
-        error: result?.message || "업데이트 실패",
+        error: result?.message || result?.error || "업데이트 실패",
+        data: result,
       };
     }
 
@@ -25,6 +26,6 @@ export const updateEmployee = async (employeeData, { toast } = {}) => {
     };
   } catch (error) {
     console.error("업데이트 오류", error);
-    return { success: false, error: error.message };
+    return { success: false, error: error.message, data: error.data, status: error.status };
   }
 };

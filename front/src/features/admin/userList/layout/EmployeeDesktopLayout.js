@@ -18,6 +18,7 @@ export default function EmployeeDesktopLayout({ employeeList, onExcelImport, onE
         onReset={handlers.handleShowAll}
         resetLoading={handlers.showAllLoading}
         onDeleteSelected={handlers.handleDeleteSelected}
+        deleteLoading={handlers.deleteLoading}
         onExcelImport={onExcelImport}
         onExcelDownloadAll={onExcelDownloadAll}
         excelDownloading={excelDownloading}

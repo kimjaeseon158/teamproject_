@@ -22,10 +22,33 @@ import { useAdminInformationLogic } from "../hook/useAdminInformationLogic";
 const AdminInformation = ({ person, onClose, onSave, toast }) => {
   const {
     formData,
+    setFormData,
     errors,
     handleChange,
     handleSubmit,
   } = useAdminInformationLogic(person, onClose, onSave, toast);
+
+  const openAddressSearch = () => {
+    if (!window.daum) {
+      toast?.({
+        title: "주소 검색 사용 불가",
+        description: "주소 검색 스크립트가 로드되지 않았습니다.",
+        status: "error",
+        duration: 2500,
+        isClosable: true,
+      });
+      return;
+    }
+
+    new window.daum.Postcode({
+      oncomplete: (data) => {
+        setFormData((current) => ({
+          ...current,
+          address: data.roadAddress || data.jibunAddress,
+        }));
+      },
+    }).open();
+  };
 
   return (
     <Modal isOpen={!!person} onClose={onClose} isCentered size="lg" closeOnOverlayClick={false} closeOnEsc={false}>
@@ -63,13 +86,26 @@ const AdminInformation = ({ person, onClose, onSave, toast }) => {
 
               <FormControl isRequired isInvalid={Boolean(errors.address)}>
                 <FormLabel>주소</FormLabel>
+                <Button size="sm" mb={2} type="button" onClick={openAddressSearch}>
+                  주소 검색
+                </Button>
                 <Input
                   name="address"
                   value={formData.address || ""}
-                  onChange={handleChange}
-                  placeholder="주소 입력"
+                  isReadOnly
+                  placeholder="도로명 주소"
                 />
                 <FormErrorMessage>{errors.address}</FormErrorMessage>
+              </FormControl>
+
+              <FormControl>
+                <FormLabel>상세주소</FormLabel>
+                <Input
+                  name="address_detail"
+                  value={formData.address_detail || ""}
+                  onChange={handleChange}
+                  placeholder="동·호수 등 상세주소"
+                />
               </FormControl>
 
               <FormControl isRequired isInvalid={Boolean(errors.mobile_carrier || errors.phone_number)}>
@@ -79,7 +115,10 @@ const AdminInformation = ({ person, onClose, onSave, toast }) => {
                     name="mobile_carrier"
                     value={formData.mobile_carrier || ""}
                     onChange={handleChange}
-                    w="120px"
+                    w={{ base: "132px", sm: "144px" }}
+                    minW={{ base: "132px", sm: "144px" }}
+                    flexShrink={0}
+                    fontSize="sm"
                   >
                     <option value="">통신사 선택</option>
                     {CARRIER_OPTIONS.map((opt) => (

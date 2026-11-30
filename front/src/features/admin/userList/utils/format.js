@@ -66,6 +66,18 @@ export const formatPhoneNumber = (value) => {
   return sanitized_value;
 };
 
+export const getFormattedCaretPosition = (formattedValue, digitCountBeforeCaret) => {
+  if (digitCountBeforeCaret <= 0) return 0;
+
+  let seenDigits = 0;
+  for (let index = 0; index < formattedValue.length; index += 1) {
+    if (/\d/.test(formattedValue[index])) seenDigits += 1;
+    if (seenDigits === digitCountBeforeCaret) return index + 1;
+  }
+
+  return formattedValue.length;
+};
+
 export const validatePhoneNumber = (value) => {
   const digits = String(value || "").replace(/\D/g, "");
   if (digits.length <= 3) return "전화번호를 입력해 주세요.";
@@ -96,8 +108,58 @@ export const validateEmployeeForm = (formData, { requireUserId = false } = {}) =
   return Object.fromEntries(Object.entries(errors).filter(([, message]) => Boolean(message)));
 };
 
-export const getEmployeeSaveErrorMessage = (message, fallback) => {
-  const text = String(message || "");
+const EMPLOYEE_FIELD_LABELS = {
+  user_id: "아이디",
+  resident_number: "주민등록번호",
+  phone_number: "전화번호",
+  user_name: "이름",
+  mobile_carrier: "통신사",
+  address: "주소",
+  address_detail: "상세주소",
+};
+
+const EMPLOYEE_ERROR_CODE_MESSAGES = {
+  DUPLICATE_USER_ID: "이미 사용 중인 아이디입니다.",
+  DUPLICATE_RESIDENT_NUMBER: "이미 등록된 주민등록번호입니다.",
+  DUPLICATE_PHONE_NUMBER: "이미 등록된 전화번호입니다.",
+  INVALID_BATCH: "직원 등록 요청 형식이 올바르지 않습니다.",
+};
+
+const toMessageList = (value) => {
+  if (!value) return [];
+  if (typeof value === "string") return [value];
+  if (Array.isArray(value)) return value.flatMap(toMessageList);
+  if (typeof value === "object") {
+    return Object.values(value).flatMap(toMessageList);
+  }
+  return [String(value)];
+};
+
+export const getEmployeeSaveErrorMessage = (source, fallback) => {
+  const response = source?.data || source;
+  const code = response?.code || source?.code;
+  if (EMPLOYEE_ERROR_CODE_MESSAGES[code]) return EMPLOYEE_ERROR_CODE_MESSAGES[code];
+
+  const fieldErrors = response?.errors;
+  if (fieldErrors && !Array.isArray(fieldErrors) && typeof fieldErrors === "object") {
+    for (const [field, value] of Object.entries(fieldErrors)) {
+      const fieldText = toMessageList(value).join(" ");
+      if (/unique|already exists|duplicate|중복|이미.*(사용|등록)/i.test(fieldText)) {
+        if (field === "user_id") return EMPLOYEE_ERROR_CODE_MESSAGES.DUPLICATE_USER_ID;
+        if (field === "resident_number") return EMPLOYEE_ERROR_CODE_MESSAGES.DUPLICATE_RESIDENT_NUMBER;
+        if (field === "phone_number") return EMPLOYEE_ERROR_CODE_MESSAGES.DUPLICATE_PHONE_NUMBER;
+      }
+
+      if (fieldText) {
+        const label = EMPLOYEE_FIELD_LABELS[field];
+        return label ? `${label}: ${fieldText}` : fieldText;
+      }
+    }
+  }
+
+  const text = toMessageList(
+    response?.detail || response?.message || response?.error || source?.message || source
+  ).join(" ");
   if (/user[_ ]?id|아이디/i.test(text) && /duplicate|exist|already|중복|사용|등록/i.test(text)) {
     return "이미 사용 중인 아이디입니다.";
   }
@@ -112,3 +174,6 @@ export const getEmployeeSaveErrorMessage = (message, fallback) => {
   }
   return fallback;
 };
+
+export const getEmployeeSuccessMessage = (response, fallback) =>
+  response?.message || response?.detail || fallback;

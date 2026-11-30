@@ -246,7 +246,8 @@ export function validateEmployeeImportAgainstExisting(employees, employeeNumbers
     normalizeText(employee?.user_id) !== normalizeText(existing?.user_id) ||
     digitsOnly(employee?.phone_number) !== digitsOnly(existing?.phone_number) ||
     normalizeCarrier(employee?.mobile_carrier) !== normalizeCarrier(existing?.mobile_carrier) ||
-    normalizeText(employee?.address) !== normalizeText(existing?.address);
+    normalizeText(employee?.address) !== normalizeText(existing?.address) ||
+    normalizeText(employee?.address_detail) !== normalizeText(existing?.address_detail);
 
   indexesByResident.forEach((indexes, residentNumber) => {
     const existing = employeesByResident.get(residentNumber);

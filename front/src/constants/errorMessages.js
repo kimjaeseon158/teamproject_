@@ -14,7 +14,7 @@ export const ERROR_MESSAGES = {
   },
   passwordReset: {
     requestFailed: "초기화 요청을 전송하지 못했습니다. 잠시 후 다시 시도해 주세요.",
-    requestAccepted: "입력한 정보가 일치하면 관리자에게 초기화 요청이 전달됩니다.",
+    requestAccepted: "초기화 요청을 전달했습니다.",
     invalidResidentNumber: "주민등록번호 13자리를 모두 입력해 주세요.",
     listFailed: "비밀번호 초기화 요청 목록을 불러오지 못했습니다.",
     approveFailed: "비밀번호 초기화 승인 처리에 실패했습니다.",

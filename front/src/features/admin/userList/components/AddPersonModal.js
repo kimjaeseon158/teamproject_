@@ -92,7 +92,10 @@ const AddPersonModal = ({ isOpen, onClose, onSave, toast }) => {
                     name="mobile_carrier"
                     value={formData.mobile_carrier}
                     onChange={handleChange}
-                    w="120px"
+                    w={{ base: "132px", sm: "144px" }}
+                    minW={{ base: "132px", sm: "144px" }}
+                    flexShrink={0}
+                    fontSize="sm"
                   >
                     <option value="">통신사</option>
                     {CARRIER_OPTIONS.map((opt) => (

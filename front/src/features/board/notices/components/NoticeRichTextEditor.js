@@ -148,7 +148,7 @@ export default function NoticeRichTextEditor({
           본문에 사진 넣기
         </Button>
         <Text fontSize="xs" color="gray.600">본문에서 위치를 선택한 뒤 사진을 넣고, 아래에 글을 이어 쓰세요.</Text>
-        <Text w="100%" fontSize="xs" color="orange.700">현재는 작성 화면에서만 배치할 수 있습니다. 저장 후에는 사진이 하단 첨부로 표시됩니다.</Text>
+        <Text w="100%" fontSize="xs" color="gray.500">JPG, PNG, WebP · 장당 5MB 이하 · 공지당 최대 5장</Text>
       </Flex>}
       <Flex px={2} py={2} gap={1} align="center" borderBottomWidth="1px" bg="white" overflowX="auto" flexWrap={{ base: "nowrap", xl: "wrap" }}>
         <Select aria-label="문단 스타일" size="sm" w="112px" flexShrink={0} value={toolbarState.block} onChange={(event) => setBlock(editor, event.target.value)} isDisabled={disabled} borderColor={toolbarState.block !== "paragraph" ? "blue.400" : "gray.200"} bg={toolbarState.block !== "paragraph" ? "blue.50" : "white"} fontWeight={toolbarState.block !== "paragraph" ? "700" : "normal"}>

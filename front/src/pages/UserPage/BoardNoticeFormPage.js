@@ -1,15 +1,19 @@
 import { Badge, Box, Button, Divider, Flex, FormControl, FormErrorMessage, FormLabel, Grid, GridItem, HStack, Icon, Input, Text, VStack, useToast } from "@chakra-ui/react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import sanitizeNoticeHtml from "../../features/board/notices/utils/sanitizeNoticeHtml";
-import { prepareNoticeContent } from "../../features/board/notices/utils/noticeImages";
+import { prepareNoticeContent, referencedImageOrders } from "../../features/board/notices/utils/noticeImages";
 import { useNavigate, useParams } from "react-router-dom";
 import { FiEdit3, FiUser } from "react-icons/fi";
 
 import BoardPageTitle from "../../features/board/components/BoardPageTitle";
 import BoardLayout from "../../features/board/layout/BoardLayout";
-import { createNotice, fetchNotice, updateNotice } from "../../features/board/notices/api/boardNotices";
+import { createNotice, deleteNoticeImage, fetchNotice, updateNotice } from "../../features/board/notices/api/boardNotices";
 import { useUser } from "../../features/auth/userContext";
 import NoticeRichTextEditor, { NOTICE_CONTENT_LIMIT } from "../../features/board/notices/components/NoticeRichTextEditor";
+
+const MAX_NOTICE_IMAGES = 5;
+const MAX_NOTICE_IMAGE_SIZE = 5 * 1024 * 1024;
+const NOTICE_IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
 
 export default function BoardNoticeFormPage() {
   const { noticeUuid } = useParams();
@@ -23,6 +27,16 @@ export default function BoardNoticeFormPage() {
   const [loading, setLoading] = useState(editing);
   const [saving, setSaving] = useState(false);
   const [existingImages, setExistingImages] = useState([]);
+  const [newImages, setNewImages] = useState([]);
+  const newImagesRef = useRef([]);
+
+  useEffect(() => {
+    newImagesRef.current = newImages;
+  }, [newImages]);
+
+  useEffect(() => () => {
+    newImagesRef.current.forEach(({ previewUrl }) => URL.revokeObjectURL(previewUrl));
+  }, []);
 
   useEffect(() => {
     if (!editing || !loginType) return;
@@ -52,6 +66,38 @@ export default function BoardNoticeFormPage() {
     setValues((current) => ({ ...current, content: html }));
     setContentMeta({ isEmpty, textLength });
     setErrors((current) => ({ ...current, content: undefined }));
+    const imageRefs = referencedImageOrders(html);
+    setNewImages((current) => current.filter((image) => {
+      const retained = imageRefs.has(image.noticeRef);
+      if (!retained) URL.revokeObjectURL(image.previewUrl);
+      return retained;
+    }));
+  };
+
+  const addContentImages = (files) => {
+    const availableCount = Math.max(0, MAX_NOTICE_IMAGES - existingImages.length - newImages.length);
+    const validFiles = files.filter((file) => {
+      if (!NOTICE_IMAGE_TYPES.has(file.type)) {
+        toast({ title: "지원하지 않는 이미지 형식입니다.", description: "JPG, PNG, WebP 이미지만 등록할 수 있습니다.", status: "warning" });
+        return false;
+      }
+      if (file.size > MAX_NOTICE_IMAGE_SIZE) {
+        toast({ title: "이미지 용량이 너무 큽니다.", description: "이미지는 한 장당 5MB 이하로 등록해주세요.", status: "warning" });
+        return false;
+      }
+      return true;
+    }).slice(0, availableCount);
+
+    if (files.length > availableCount) {
+      toast({ title: "이미지는 최대 5장까지 등록할 수 있습니다.", status: "warning" });
+    }
+
+    const added = validFiles.map((file, index) => {
+      const noticeRef = `new:${Date.now()}:${newImages.length + index}`;
+      return { file, noticeRef, previewUrl: URL.createObjectURL(file) };
+    });
+    setNewImages((current) => [...current, ...added]);
+    return added.map(({ noticeRef, previewUrl, file }) => ({ imageRef: noticeRef, src: previewUrl, alt: file.name }));
   };
 
   const submit = async (event) => {
@@ -64,11 +110,24 @@ export default function BoardNoticeFormPage() {
 
     setSaving(true);
     try {
-      const savedContent = prepareNoticeContent(values.content, existingImages, []);
-      const payload = { title: values.title.trim(), content: savedContent };
+      const imageRefs = referencedImageOrders(values.content);
+      const referencedNewImages = newImages.filter(({ noticeRef }) => imageRefs.has(noticeRef));
+      const removedExistingImages = existingImages.filter(
+        (image) => !imageRefs.has(`order:${image.display_order}`)
+      );
+      const savedContent = prepareNoticeContent(values.content, existingImages, referencedNewImages);
+      const payload = new FormData();
+      payload.append("title", values.title.trim());
+      payload.append("content", savedContent);
+      referencedNewImages.forEach(({ file }) => payload.append("images", file));
       const notice = editing
         ? await updateNotice({ loginType, noticeUuid, values: payload }, { toast })
         : await createNotice({ loginType, values: payload }, { toast });
+      if (editing && removedExistingImages.length) {
+        await Promise.all(removedExistingImages.map((image) =>
+          deleteNoticeImage({ loginType, noticeUuid, imageUuid: image.image_uuid }, { toast })
+        ));
+      }
       toast({ title: editing ? "공지사항이 수정되었습니다." : "공지사항이 등록되었습니다.", status: "success" });
       navigate(notice?.notice_uuid ? `/note/notices/${notice.notice_uuid}` : "/note", { replace: true });
     } catch (error) {
@@ -105,7 +164,7 @@ export default function BoardNoticeFormPage() {
 
             <FormControl isInvalid={Boolean(errors.content)} isRequired>
               <FormLabel>내용</FormLabel>
-              <NoticeRichTextEditor content={values.content} onChange={changeContent} disabled={loading || saving} isInvalid={Boolean(errors.content)} />
+              <NoticeRichTextEditor content={values.content} onChange={changeContent} onAddImages={addContentImages} disabled={loading || saving} isInvalid={Boolean(errors.content)} />
               <FormErrorMessage>{errors.content}</FormErrorMessage>
             </FormControl>
           </VStack>

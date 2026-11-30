@@ -58,14 +58,22 @@ export default function PasswordResetRequestSection({ onCountChange }) {
     if (!selected?.request_uuid) return;
     setApproving(selected.request_uuid);
     try {
-      await approvePasswordResetRequest(selected.request_uuid, { toast });
+      const result = await approvePasswordResetRequest(selected.request_uuid, { toast });
       disclosure.onClose();
       setSelected(null);
       await load();
-      toast({ title: "비밀번호 초기화 완료", description: `${selected.user_name}님의 비밀번호를 초기화했습니다.`, status: "success", isClosable: true });
+      toast({
+        title: "비밀번호 초기화 완료",
+        description: result?.message || result?.detail || `${selected.user_name}님의 비밀번호를 주민등록번호 앞 6자리로 초기화했습니다. 기존 로그인 세션은 종료되며, 다음 로그인 시 새 비밀번호로 변경해야 합니다.`,
+        status: "success",
+        isClosable: true,
+      });
     } catch (error) {
       const title = error.status === 409 ? ERROR_MESSAGES.passwordReset.alreadyProcessed : error.status === 404 ? ERROR_MESSAGES.passwordReset.notFound : ERROR_MESSAGES.passwordReset.approveFailed;
-      toast({ title, description: getErrorMessage(error, title), status: "error", isClosable: true });
+      const description = error.status === 409 || error.status === 404
+        ? title
+        : getErrorMessage(error, title);
+      toast({ title, description, status: "error", isClosable: true });
       if (error.status === 409 || error.status === 404) await load();
       disclosure.onClose();
     } finally {
@@ -95,7 +103,7 @@ export default function PasswordResetRequestSection({ onCountChange }) {
       />
       <AlertDialog isOpen={disclosure.isOpen} onClose={disclosure.onClose} isCentered>
         <AlertDialogOverlay><AlertDialogContent><AlertDialogHeader>비밀번호 초기화 승인</AlertDialogHeader><AlertDialogBody>
-          <Text><strong>{selected?.user_name}</strong>님의 비밀번호가 생년월일 6자리로 초기화되고 기존 로그인 세션이 종료됩니다.</Text>
+          <Text><strong>{selected?.user_name}</strong>님의 비밀번호를 주민등록번호 앞 6자리로 초기화합니다. 기존 로그인 세션과 로그인 실패 횟수가 초기화되며, 다음 로그인 시 새 비밀번호로 변경해야 합니다.</Text>
         </AlertDialogBody><AlertDialogFooter><Button onClick={disclosure.onClose} isDisabled={!!approving}>취소</Button><Button ml={3} colorScheme="blue" onClick={approve} isLoading={approving === selected?.request_uuid}>승인</Button></AlertDialogFooter></AlertDialogContent></AlertDialogOverlay>
       </AlertDialog>
     </Box>

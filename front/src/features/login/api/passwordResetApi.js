@@ -6,5 +6,5 @@ export async function requestPasswordReset({ userId, residentNumber }) {
     resident_number: residentNumber,
   });
 
-  return { ...data, accepted: true };
+  return { ...data, accepted: data?.success !== false };
 }

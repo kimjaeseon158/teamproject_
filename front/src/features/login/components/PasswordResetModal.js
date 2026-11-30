@@ -13,6 +13,7 @@ export default function PasswordResetModal({ isOpen, onClose, initialUserId, onS
   const [userId, setUserId] = useState(initialUserId || "");
   const [residentNumber, setResidentNumber] = useState("");
   const [submitted, setSubmitted] = useState(false);
+  const [submittedMessage, setSubmittedMessage] = useState("");
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
@@ -20,6 +21,7 @@ export default function PasswordResetModal({ isOpen, onClose, initialUserId, onS
       setUserId(initialUserId || "");
       setResidentNumber("");
       setSubmitted(false);
+      setSubmittedMessage("");
     }
   }, [initialUserId, isOpen]);
 
@@ -31,6 +33,7 @@ export default function PasswordResetModal({ isOpen, onClose, initialUserId, onS
       const result = await requestPasswordReset({ userId, residentNumber });
       if (!result?.accepted) return;
       toast.closeAll();
+      setSubmittedMessage(result?.message || result?.detail || ERROR_MESSAGES.passwordReset.requestAccepted);
       setSubmitted(true);
       onSubmitted?.(userId);
     } catch (error) {
@@ -49,7 +52,9 @@ export default function PasswordResetModal({ isOpen, onClose, initialUserId, onS
         <ModalBody>
           {submitted ? (
             <Alert status="success" alignItems="flex-start"><AlertIcon />
-              <Text fontSize="sm">{ERROR_MESSAGES.passwordReset.requestAccepted} 요청 접수 여부와 승인 상태는 보안을 위해 이 화면에서 확인할 수 없습니다.</Text>
+              <Text fontSize="sm" lineHeight="1.7" wordBreak="keep-all" overflowWrap="break-word">
+                {submittedMessage || "초기화 요청을 전달했습니다."} 관리자 승인 후 주민등록번호 앞 6자리로 로그인해 주세요.
+              </Text>
             </Alert>
           ) : (
             <>

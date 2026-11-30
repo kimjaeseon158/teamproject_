@@ -29,13 +29,13 @@ USER_LIST_ORDERING = {
     "user_name": "user_name",
     "phone_number": "phone_number",
 }
+ENCRYPTED_ADDRESS_FIELDS = {"address", "address_detail"}
 
 
 def _get_list_queryset(query_params):
     """Build the safe, indexed filters shared by the paginated employee list."""
     if any(
-        key == "address"
-        or key.startswith("address__")
+        key.split("__", 1)[0] in ENCRYPTED_ADDRESS_FIELDS
         or key.startswith("resident_number__")
         or key.startswith("resident_number_hash")
         for key in query_params
@@ -263,7 +263,7 @@ class BulkUserInfoSerializer(User_Login_InfoSerializer):
 
 
 BULK_USER_UPDATE_FIELDS = (
-    "user_name", "user_id", "phone_number", "mobile_carrier", "address",
+    "user_name", "user_id", "phone_number", "mobile_carrier", "address", "address_detail",
 )
 
 
@@ -352,7 +352,7 @@ class UserInfoFilteringAPIView(APIView):
         user_name = filtering.pop("user_name", "").strip()
 
         sensitive_filter_keys = {
-            key for key in filtering if key == "address" or key.startswith("address__")
+            key for key in filtering if key.split("__", 1)[0] in ENCRYPTED_ADDRESS_FIELDS
             or key.startswith("resident_number__") or key.startswith("resident_number_hash")
         }
         if sensitive_filter_keys:
@@ -361,7 +361,10 @@ class UserInfoFilteringAPIView(APIView):
                 status=400,
             )
         sort_field = sorting.lstrip("-") if sorting else ""
-        if sort_field == "address" or sort_field.startswith("address__") or sort_field.startswith("resident_number"):
+        if (
+            sort_field.split("__", 1)[0] in ENCRYPTED_ADDRESS_FIELDS
+            or sort_field.startswith("resident_number")
+        ):
             return Response(
                 {"success": False},
                 status=400,

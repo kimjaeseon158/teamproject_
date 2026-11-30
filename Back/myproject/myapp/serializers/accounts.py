@@ -63,4 +63,7 @@ class User_InfoSerializer(serializers.ModelSerializer):
 class UserInfoListAllSerializer(serializers.ModelSerializer):
     class Meta:
         model = User_Login_Info
-        fields = ("user_id", "user_name", "phone_number", "mobile_carrier", "resident_number", "address")
+        fields = (
+            "user_id", "user_name", "phone_number", "mobile_carrier",
+            "resident_number", "address", "address_detail",
+        )

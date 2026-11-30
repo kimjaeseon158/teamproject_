@@ -42,6 +42,10 @@ export const EXTRA_WORK_TYPES = [
   },
 ];
 
+export const SELECTABLE_EXTRA_WORK_TYPES = EXTRA_WORK_TYPES.filter(
+  (type) => type.value !== "holiday_special"
+);
+
 export const getExtraWorkTypeLabel = (type, fallback = "종류 선택") =>
   EXTRA_WORK_TYPES.find((item) => item.value === type)?.label || type || fallback;
 

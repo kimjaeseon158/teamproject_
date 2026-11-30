@@ -12,6 +12,7 @@ import {
 import { refreshAuthSession } from "../../services/api/authApi";
 import { useNotifySocket } from "../../services/ws/useNotifySocket";
 import useNoticeSocket from "../../services/ws/useNoticeSocket";
+import { normalizeUserWorkPlaceNames } from "../user/utils/workPlaces";
 
 const UserContext = createContext(null);
 const MUST_CHANGE_PASSWORD_KEY = "mustChangePassword";
@@ -19,22 +20,9 @@ const SKIP_REFRESH_ONCE_KEY = "skipRefreshOnce";
 const LOGGED_OUT_KEY = "loggedOut";
 const USER_WORK_PLACES_KEY = "userWorkPlaces";
 
-const normalizeWorkPlaces = (workPlaces) => {
-  if (!Array.isArray(workPlaces)) return [];
-
-  const names = workPlaces
-    .map((workPlace) => {
-      if (typeof workPlace === "string") return workPlace;
-      return workPlace?.work_place ?? "";
-    })
-    .filter(Boolean);
-
-  return Array.from(new Set(names));
-};
-
 const getStoredWorkPlaces = () => {
   try {
-    return normalizeWorkPlaces(
+    return normalizeUserWorkPlaceNames(
       JSON.parse(sessionStorage.getItem(USER_WORK_PLACES_KEY) || "[]")
     );
   } catch (err) {
@@ -55,7 +43,7 @@ export function UserProvider({ children, loginType: initialLoginType }) {
   );
 
   const setUserWorkPlaces = useCallback((nextWorkPlaces) => {
-    const normalizedWorkPlaces = normalizeWorkPlaces(nextWorkPlaces);
+    const normalizedWorkPlaces = normalizeUserWorkPlaceNames(nextWorkPlaces);
     setWorkPlacesState(normalizedWorkPlaces);
 
     if (normalizedWorkPlaces.length > 0) {

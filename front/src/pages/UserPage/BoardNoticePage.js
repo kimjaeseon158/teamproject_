@@ -40,9 +40,6 @@ export default function BoardNoticePage(props) {
             <Button type="submit" colorScheme="teal">검색</Button>
             <Button type="button" variant="outline" onClick={resetFilters} isDisabled={loading}>초기화</Button>
           </HStack>
-          <HStack spacing={2} overflowX="auto" pb={1} mb={4}>
-            {["전체", "안전", "근무"].map((label, index) => <Button key={label} size="sm" flexShrink={0} borderRadius="full" colorScheme={index === 0 ? "blue" : "gray"} variant={index === 0 ? "solid" : "outline"} bg={index === 0 ? undefined : "white"}>{label}</Button>)}
-          </HStack>
           {loading ? <Center minH="220px"><Spinner size="lg" /></Center>
             : error ? <Center minH="220px"><Text color="red.500">공지사항 조회에 실패했습니다.</Text></Center>
             : results.length === 0 ? <Center minH="220px"><Text color="gray.500">등록된 공지사항이 없습니다.</Text></Center>

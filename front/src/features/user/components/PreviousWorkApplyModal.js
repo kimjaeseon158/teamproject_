@@ -24,9 +24,10 @@ import {
 import { AddIcon, DeleteIcon } from "@chakra-ui/icons";
 
 import workTimeList from "../data/workTimeList";
-import { EXTRA_WORK_TYPES, getExtraWorkTypeByLabel } from "../../common/workTypes";
+import { SELECTABLE_EXTRA_WORK_TYPES, getExtraWorkTypeByLabel } from "../../common/workTypes";
 import { addMinutesToTime } from "../../common/workTimeUtils";
 import { minutesToHM } from "../utils/timeUtils";
+import { isSpecifiedWorkPlace } from "../utils/workPlaces";
 import TimeWheelPicker from "../../common/TimeWheelPicker";
 
 const toTime = (value) => {
@@ -62,7 +63,7 @@ export default function PreviousWorkApplyModal({
     );
     setStartTime(toTime(previousWork.work_start) || fallbackTime?.startTime || "");
     setFinishTime(toTime(previousWork.work_end) || fallbackTime?.finishTime || "");
-    setLocation(previousWork.work_place || "");
+    setLocation(isSpecifiedWorkPlace(previousWork.work_place) ? previousWork.work_place.trim() : "");
     setIncludeNote(false);
     setNote(previousWork.note || "");
     setIncludeExtraWork(false);
@@ -236,7 +237,7 @@ export default function PreviousWorkApplyModal({
                         onChange={(event) => updateExtraWork(index, { type: event.target.value })}
                         sx={{ option: { background: "#2c2c2e", color: "white" } }}
                       >
-                        {EXTRA_WORK_TYPES.map((type) => (
+                        {SELECTABLE_EXTRA_WORK_TYPES.map((type) => (
                           <option key={type.value} value={type.value}>{type.label}</option>
                         ))}
                       </Select>

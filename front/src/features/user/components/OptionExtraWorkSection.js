@@ -16,7 +16,7 @@ import {
 import { AddIcon, ChevronDownIcon, DeleteIcon, InfoOutlineIcon } from "@chakra-ui/icons";
 
 import TimeWheelPicker from "../../common/TimeWheelPicker";
-import { EXTRA_WORK_TYPES, getExtraWorkTypeLabel } from "../../common/workTypes";
+import { SELECTABLE_EXTRA_WORK_TYPES, getExtraWorkTypeLabel } from "../../common/workTypes";
 
 export default function OptionExtraWorkSection({
   enabled,
@@ -55,7 +55,7 @@ export default function OptionExtraWorkSection({
 
       {!enabled && isMobile && (
         <Text fontSize="xs" color="gray.400">
-          잔업·연장·특근이 있다면 활성화해주세요.
+          잔업·연장 근무가 있다면 활성화해주세요.
         </Text>
       )}
 
@@ -69,7 +69,7 @@ export default function OptionExtraWorkSection({
                     {getExtraWorkTypeLabel(row.type)}
                   </MenuButton>
                   <MenuList bg="#2c2c2e" borderColor="whiteAlpha.200">
-                    {EXTRA_WORK_TYPES.map(({ value, label }) => (
+                    {SELECTABLE_EXTRA_WORK_TYPES.map(({ value, label }) => (
                       <MenuItem key={value} bg="transparent" onClick={() => onUpdate(index, { type: value })}>
                         {label}
                       </MenuItem>

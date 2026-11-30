@@ -25,12 +25,13 @@ import {
 } from "@chakra-ui/react";
 
 import { useUser } from "../../../auth/userContext";
-import { EXTRA_WORK_TYPES, getExtraWorkTypeByLabel } from "../../../common/workTypes";
+import { EXTRA_WORK_TYPES, SELECTABLE_EXTRA_WORK_TYPES, getExtraWorkTypeByLabel } from "../../../common/workTypes";
 import { addMinutesToTime } from "../../../common/workTimeUtils";
 import { fetchUserWorkPlaces } from "../../api/userWorkPlaces";
 import { deleteWorkInfo, resubmitWorkInfo, updateWorkInfo } from "../../api/updateWorkInfo";
 import workTimeList from "../../data/workTimeList";
 import { calculateNetMinutes, diffMinutes, minutesToHM } from "../../utils/timeUtils";
+import { isSpecifiedWorkPlace } from "../../utils/workPlaces";
 import TimeWheelPicker from "../../../common/TimeWheelPicker";
 
 const TEXT = {
@@ -170,7 +171,7 @@ export default function EditPendingWorkModal({
 
     setBaseShift(work.is_approved === false ? work.work_shift : getInitialShift(work));
     setIsSpecial(primaryWorkType.includes(SPECIAL));
-    setLocation(work.work_place || "");
+    setLocation(isSpecifiedWorkPlace(work.work_place) ? work.work_place.trim() : "");
     setNote(work.note || "");
     setStartTime(nextStartTime);
     setFinishTime(nextFinishTime);
@@ -486,7 +487,7 @@ export default function EditPendingWorkModal({
                     <Box key={index} p={3} bg="blackAlpha.200" borderRadius="14px">
                       <VStack align="stretch" spacing={2}>
                         <Select value={row.type} onChange={(e) => handleExtraChange(index, "type", e.target.value)} {...fieldStyle}>
-                          {EXTRA_WORK_TYPES.map((type) => (
+                          {SELECTABLE_EXTRA_WORK_TYPES.map((type) => (
                             <option key={type.value} value={type.value}>
                               {type.label}
                             </option>

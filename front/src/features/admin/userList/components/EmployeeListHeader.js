@@ -10,6 +10,7 @@ export default function EmployeeListHeader({
   onShowAll,
   showAllLoading = false,
   onDeleteSelected,
+  deleteLoading = false,
   onExcelImport,
   onExcelDownloadAll,
   excelDownloading = false,
@@ -73,7 +74,9 @@ export default function EmployeeListHeader({
           leftIcon={<DeleteIcon />}
           colorScheme="red"
           variant="outline"
-          isDisabled={!selectedCount}
+          isDisabled={!selectedCount || deleteLoading}
+          isLoading={deleteLoading}
+          loadingText="삭제 중"
           onClick={onDeleteSelected}
         >
           선택 삭제

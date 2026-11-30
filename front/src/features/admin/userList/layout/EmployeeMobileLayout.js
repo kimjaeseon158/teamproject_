@@ -14,6 +14,7 @@ export default function EmployeeMobileLayout({ employeeList, onExcelImport, onEx
         onShowAll={handlers.handleShowAll}
         showAllLoading={handlers.showAllLoading}
         onDeleteSelected={handlers.handleDeleteSelected}
+        deleteLoading={handlers.deleteLoading}
         onExcelImport={onExcelImport}
         onExcelDownloadAll={onExcelDownloadAll}
         excelDownloading={excelDownloading}

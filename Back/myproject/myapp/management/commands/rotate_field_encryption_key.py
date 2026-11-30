@@ -22,6 +22,6 @@ class Command(BaseCommand):
                 chunk_size=options["batch_size"]
             )
             for user in users:
-                user.save(update_fields=["resident_number", "address"])
+                user.save(update_fields=["resident_number", "address", "address_detail"])
                 updated += 1
         self.stdout.write(self.style.SUCCESS(f"Re-encrypted {updated} user records."))

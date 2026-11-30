@@ -6,6 +6,13 @@ const safeSheetName = (value, fallback) => {
   return (name || fallback).slice(0, 31);
 };
 
+const safeFileNameSegment = (value) => String(value || "")
+  .replace(/[<>:"/\\|?*]/g, " ")
+  .replace(/\s+/g, " ")
+  .replace(/[. ]+$/g, "")
+  .trim()
+  .slice(0, 80);
+
 const monthLabel = (month) => {
   const [year, value] = String(month || "").split("-");
   return year && value ? `${year}년 ${Number(value)}월` : "선택 기간";
@@ -488,11 +495,13 @@ export async function exportWorkloadTemplate({ workDays, month, workPlace = "" }
     }
   });
 
+  const workPlaceFileName = safeFileNameSegment(workPlace);
+
   return exportPreservedTemplate({
     templateName: "workload_template.xlsx",
     sheets,
     removeLinks: true,
-    fileName: `approval_${todayFileDate()}.xlsx`,
+    fileName: `approval_${todayFileDate()}${workPlaceFileName ? `_${workPlaceFileName}` : ""}.xlsx`,
   });
 }
 

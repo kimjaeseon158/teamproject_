@@ -43,6 +43,46 @@ function ScheduleEditor({ schedule, workPlaces, onChange, onRemove, compact = fa
   </VStack>;
 }
 
+function MobileScheduleCards({ users, editDate, editing, draftRows, workPlaces, updateDay }) {
+  return <VStack display={{ base: "flex", md: "none" }} align="stretch" spacing={3}>
+    {users.map((user) => {
+      const schedules = editing
+        ? draftRows[user.user_uuid]?.[editDate] || []
+        : user.days?.[editDate] || [];
+      const limitReached = schedules.length >= 2;
+      return <Box key={user.user_uuid} borderWidth="1px" borderColor="gray.200" borderRadius="xl" bg="white" p={4} boxShadow="sm">
+        <HStack justify="space-between" mb={3}>
+          <HStack spacing={3}>
+            <Flex w="38px" h="38px" borderRadius="full" align="center" justify="center" bg="blue.50" color="blue.700" fontWeight="900">
+              {String(user.user_name || "직원").slice(0, 1)}
+            </Flex>
+            <Box><Text fontWeight="900">{user.user_name}</Text><Text fontSize="xs" color="gray.500">{editDate}</Text></Box>
+          </HStack>
+          <Badge colorScheme={schedules.length ? "green" : "gray"}>{schedules.length ? `${schedules.length}건 등록` : "미등록"}</Badge>
+        </HStack>
+        {editing ? <VStack align="stretch" spacing={3}>
+          {schedules.map((item) => <ScheduleEditor
+            key={scheduleKey(item)}
+            schedule={item}
+            workPlaces={workPlaces}
+            onChange={(next) => updateDay(user.user_uuid, (items) => items.map((current) => scheduleKey(current) === scheduleKey(item) ? next : current))}
+            onRemove={() => updateDay(user.user_uuid, (items) => items.filter((current) => scheduleKey(current) !== scheduleKey(item)))}
+          />)}
+          <Button size="sm" variant="outline" colorScheme="blue" leftIcon={<FiPlus />} isDisabled={limitReached} onClick={() => updateDay(user.user_uuid, (items) => items.length >= 2 ? items : [...items, { __draft_id: draftId(), status: "DAY", status_label: "주간", admin_work_place_uuid: "", work_place: "", work_place_detail: "" }])}>
+            {limitReached ? "하루 최대 2건" : "근무 등록"}
+          </Button>
+        </VStack> : schedules.length ? <VStack align="stretch" spacing={2}>{schedules.map((item) => {
+          const status = getScheduleStatus(item.status);
+          return <Box key={scheduleKey(item)} p={3} bg={`${status.colorScheme}.50`} borderWidth="1px" borderColor={`${status.colorScheme}.200`} borderRadius="lg">
+            <HStack><Badge colorScheme={status.colorScheme}>{status.label}</Badge><Text fontWeight="800" fontSize="sm">{item.work_place || "근무지 없음"}</Text></HStack>
+            {item.work_place_detail && <Text mt={1} fontSize="xs" color="gray.600">{item.work_place_detail}</Text>}
+          </Box>;
+        })}</VStack> : <Text py={4} textAlign="center" color="gray.400" fontSize="sm">등록된 근무가 없습니다.</Text>}
+      </Box>;
+    })}
+  </VStack>;
+}
+
 export default function AdminWeekScheduleTable({ data, selectedDate, workPlaces, onApplyRows, onDateChange, onEditingChange, actionControls, dateChangeDisabled = false, isBusy = false }) {
   const scrollContainer = useRef(null);
   const selectedColumn = useRef(null);
@@ -110,7 +150,8 @@ export default function AdminWeekScheduleTable({ data, selectedDate, workPlaces,
         </HStack>
       </Flex>
       <Box p={{ base: 3, md: 6 }}>
-      <Box ref={scrollContainer} overflowX="auto">
+      <MobileScheduleCards users={visibleUsers} editDate={editDate} editing={editing} draftRows={draftRows} workPlaces={workPlaces} updateDay={updateDay} />
+      <Box ref={scrollContainer} display={{ base: "none", md: "block" }} overflowX="auto">
       <Table size="sm" minW={editing ? "1160px" : "880px"} sx={{ tableLayout: "fixed" }}><Thead bg="gray.50" h="60px"><Tr><Th w="120px" h="60px" px={3} py={4} position="sticky" left={0} zIndex={3} bg="gray.50" boxShadow="2px 0 0 #E2E8F0">직원</Th>{dates.map((date) => { const day = new Date(`${date}T00:00:00`).getDay(); const holiday = getAutomaticSpecialDay(date); const baseline = date === selectedDate; const active = editing && date === editDate; return <Th key={date} ref={baseline ? selectedColumn : null} w={active ? "280px" : undefined} h="60px" px={2} py={4} textAlign="center" bg={active ? "blue.600" : baseline ? "gray.700" : undefined} borderLeftWidth={baseline ? "1px" : undefined} borderRightWidth={baseline ? "1px" : undefined} borderColor={active ? "blue.700" : baseline ? "gray.500" : undefined} color={baseline ? "white" : holiday.isHoliday || day === 0 ? "red.500" : day === 6 ? "blue.500" : "gray.700"} cursor={dateChangeDisabled ? "default" : "pointer"} _hover={dateChangeDisabled ? undefined : { bg: baseline ? (active ? "blue.700" : "gray.800") : "blue.50" }} onClick={() => { if (!dateChangeDisabled) onDateChange(date); }} title={holiday.name || undefined} aria-label={`${date} ${dayLabel(date)}요일${holiday.isHoliday ? `, ${holiday.name || "공휴일"}` : ""}${baseline ? ", 선택됨" : ", 선택"}`}><HStack justify="center" spacing={2}>{active && <Badge colorScheme="blue">편집</Badge>}<Text fontSize="xs">{dayLabel(date)}</Text><Text>{date.slice(5).replace("-", ".")}</Text></HStack></Th>; })}</Tr></Thead>
         <Tbody>{visibleUsers.map((user) => <Tr key={user.user_uuid} _hover={{ bg: "gray.50" }}><Td verticalAlign="middle" h="max(68px, calc((100dvh - 350px) / 8))" px={3} py={3} position="sticky" left={0} zIndex={2} bg="white" boxShadow="2px 0 0 #E2E8F0"><Text fontWeight="900">{user.user_name}</Text></Td>{dates.map((date) => { const baseline = date === selectedDate; const active = editing && date === editDate; const schedules = active ? draftRows[user.user_uuid]?.[date] || [] : user.days?.[date] || []; const limitReached = schedules.length >= 2; return <Td key={date} px={2} py={2} verticalAlign={active ? "top" : "middle"} bg={active ? "blue.50" : baseline ? "gray.50" : undefined} borderLeftWidth={active ? "3px" : baseline ? "1px" : undefined} borderRightWidth={active ? "3px" : baseline ? "1px" : undefined} borderColor={active ? "blue.500" : baseline ? "gray.300" : undefined} cursor={!editing && !dateChangeDisabled ? "pointer" : "default"} _hover={!editing && !dateChangeDisabled ? { bg: baseline ? "gray.100" : "blue.50" } : undefined} onClick={() => { if (!editing && !dateChangeDisabled) onDateChange(date); }} aria-label={`${user.user_name}, ${date}${baseline ? ", 선택한 날짜" : ", 날짜 선택"}`}>{active ? <VStack align="stretch" spacing={1.5}><SimpleGrid columns={schedules.length > 1 ? 2 : 1} spacing={1.5}>{schedules.map((item) => <ScheduleEditor compact={schedules.length > 1} key={scheduleKey(item)} schedule={item} workPlaces={workPlaces} onChange={(next) => updateDay(user.user_uuid, (items) => items.map((current) => scheduleKey(current) === scheduleKey(item) ? next : current))} onRemove={() => updateDay(user.user_uuid, (items) => items.filter((current) => scheduleKey(current) !== scheduleKey(item)))} />)}</SimpleGrid><Button size="xs" variant="outline" colorScheme="blue" leftIcon={<FiPlus />} isDisabled={limitReached} title={limitReached ? "하루에 최대 2개 일정만 등록할 수 있습니다." : ""} onClick={() => updateDay(user.user_uuid, (items) => items.length >= 2 ? items : [...items, { __draft_id: draftId(), status: "DAY", status_label: "주간", admin_work_place_uuid: "", work_place: "", work_place_detail: "" }])}>{limitReached ? "최대 2개" : "일정 추가"}</Button></VStack> : <ScheduleCell schedules={schedules} />}</Td>; })}</Tr>)}</Tbody>
       </Table>

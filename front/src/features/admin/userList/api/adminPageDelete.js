@@ -22,6 +22,6 @@ export const deleteEmployees = async (userUuids, { toast } = {}) => {
 
     return { success: true, deletedUsers };
   } catch (err) {
-    return { success: false, error: err.message };
+    return { success: false, error: err.message, data: err.data, status: err.status };
   }
 };

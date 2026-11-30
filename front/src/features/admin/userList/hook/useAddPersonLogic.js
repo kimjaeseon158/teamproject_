@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { createEmployee } from "../api/adminPageAddPerson";
-import { formatPhoneNumber, formatResidentNumber, getEmployeeSaveErrorMessage, validateEmployeeForm } from "../utils/format";
+import { formatPhoneNumber, formatResidentNumber, getEmployeeSaveErrorMessage, getEmployeeSuccessMessage, validateEmployeeForm } from "../utils/format";
 
 export function useAddPersonLogic(onSave, onClose, toast) {
   const submitting = useRef(false);
@@ -82,7 +82,8 @@ export function useAddPersonLogic(onSave, onClose, toast) {
       phone_number,
       mobile_carrier,
       resident_number,
-      address: address_detail ? `${address} ${address_detail}` : address,
+      address: address.trim(),
+      address_detail: address_detail.trim(),
     };
 
     submitting.current = true;
@@ -94,20 +95,20 @@ export function useAddPersonLogic(onSave, onClose, toast) {
         onClose();
         notify({
           title: "등록 완료",
-          description: "직원 정보가 등록되었습니다.",
+          description: getEmployeeSuccessMessage(result, "직원 정보가 등록되었습니다."),
           status: "success",
         });
       } else {
         notify({
           title: "등록 실패",
-          description: getEmployeeSaveErrorMessage(result?.error || result?.message, "직원 정보를 저장하지 못했습니다. 잠시 후 다시 시도해 주세요."),
+          description: getEmployeeSaveErrorMessage(result, "직원 정보를 저장하지 못했습니다. 잠시 후 다시 시도해 주세요."),
           status: "error",
         });
       }
     } catch (err) {
       notify({
         title: "등록 실패",
-        description: getEmployeeSaveErrorMessage(err?.message, "직원 정보를 저장하지 못했습니다. 잠시 후 다시 시도해 주세요."),
+        description: getEmployeeSaveErrorMessage(err, "직원 정보를 저장하지 못했습니다. 잠시 후 다시 시도해 주세요."),
         status: "error",
       });
     } finally {

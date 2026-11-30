@@ -21,6 +21,7 @@ class User_Login_Info(models.Model):
     resident_number      = EncryptedTextField()
     resident_number_hash = models.CharField(max_length=64, unique=True, editable=False)
     address              = EncryptedTextField()
+    address_detail       = EncryptedTextField(blank=True, default="")
     
     class Meta:
         constraints = [

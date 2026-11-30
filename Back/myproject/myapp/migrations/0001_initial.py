@@ -274,7 +274,7 @@ class Migration(migrations.Migration):
                 ],
                 "constraints": [
                     models.CheckConstraint(
-                        condition=models.Q(
+                        check=models.Q(
                             ("failed_login_attempts__gte", 0),
                             ("failed_login_attempts__lte", 20),
                         ),
@@ -686,7 +686,7 @@ class Migration(migrations.Migration):
         migrations.AddConstraint(
             model_name="workplacerate",
             constraint=models.CheckConstraint(
-                condition=models.Q(
+                check=models.Q(
                     ("effective_end_date__isnull", True),
                     ("effective_end_date__gte", models.F("effective_start_date")),
                     _connector="OR",

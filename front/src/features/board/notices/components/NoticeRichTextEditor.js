@@ -169,8 +169,8 @@ export default function NoticeRichTextEditor({
         <ToolbarButton label="가운데 정렬" icon={FiAlignCenter} active={toolbarState.alignCenter} onClick={() => editor.chain().focus().setTextAlign("center").run()} disabled={disabled} />
         <ToolbarButton label="오른쪽 정렬" icon={FiAlignRight} active={toolbarState.alignRight} onClick={() => editor.chain().focus().setTextAlign("right").run()} disabled={disabled} />
         <ToolbarButton label="링크" icon={FiLink} active={toolbarState.link} onClick={openLinkModal} disabled={disabled} />
-        <input ref={imageInput} type="file" hidden multiple accept="image/jpeg,image/png,image/webp" onChange={(event) => {
-          const pictures = onAddImages?.(Array.from(event.target.files || [])) || [];
+        <input ref={imageInput} type="file" hidden multiple accept="image/jpeg,image/png,image/webp" onChange={async (event) => {
+          const pictures = await onAddImages?.(Array.from(event.target.files || [])) || [];
           event.target.value = "";
           if (pictures.length) editor.chain().focus().insertContent(pictures.flatMap((attrs) => [
             { type: "noticeImage", attrs }, { type: "paragraph" },

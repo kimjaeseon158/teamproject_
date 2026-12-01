@@ -11,7 +11,7 @@ import { toLocalDateValue } from "../../../common/utils/dateValue";
 const toDate = (value) => value ? new Date(`${value}T00:00:00`) : new Date();
 const toMonthValue = (date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
 
-export default function WorkScheduleDatePicker({ value, onChange, isDisabled = false }) {
+export default function WorkScheduleDatePicker({ value, onChange, isDisabled = false, ...buttonProps }) {
   const selected = toDate(value);
   const [calendarMonth, setCalendarMonth] = useState(selected);
 
@@ -29,6 +29,7 @@ export default function WorkScheduleDatePicker({ value, onChange, isDisabled = f
           variant="outline"
           leftIcon={<FiCalendar />}
           isDisabled={isDisabled}
+          {...buttonProps}
         >
               {value || "날짜 선택"}
             </Button>

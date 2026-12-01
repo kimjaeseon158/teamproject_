@@ -11,18 +11,12 @@ import {
 import { formatPhoneNumber, formatResidentNumber, validateEmployeeForm } from "./format";
 
 const normalizeText = (value) => String(value ?? "").trim();
-const EXPECTED_HEADERS = ["번호", "이름", "주민등록번호", "통신사", "전화번호", "주소", "아이디"];
+const EXPECTED_HEADERS = ["번호", "이름", "주민등록번호", "통신사", "전화번호", "주소", "상세주소", "아이디"];
 
 const digitsOnly = (value) => String(value ?? "").replace(/\D/g, "");
 const MAX_BULK_EMPLOYEES = 100;
 
-const joinAddress = (employee) =>
-  [employee?.address, employee?.address_detail]
-    .map(normalizeText)
-    .filter(Boolean)
-    .join(" ");
-
-const TEMPLATE_VERSION = "20261117-centered-input-v4";
+const TEMPLATE_VERSION = "20261201-address-detail-v5";
 const EMPLOYEE_TEMPLATE_FILE_NAME = "employee_registration.xlsx";
 const EMPLOYEE_TEMPLATE_PATH = `${process.env.PUBLIC_URL || ""}/templates/${EMPLOYEE_TEMPLATE_FILE_NAME}?v=${TEMPLATE_VERSION}`;
 
@@ -38,7 +32,7 @@ export async function downloadEmployeeExcel(employees) {
   const worksheetDocument = parseXml(worksheetXml);
   const templateStyles = new Map(
     [...worksheetDocument.getElementsByTagNameNS(SPREADSHEET_NS, "c")]
-      .filter((cell) => /^[A-G]3$/.test(cell.getAttribute("r") || ""))
+      .filter((cell) => /^[A-H]3$/.test(cell.getAttribute("r") || ""))
       .map((cell) => [cell.getAttribute("r")[0], cell.getAttribute("s")])
   );
 
@@ -48,7 +42,8 @@ export async function downloadEmployeeExcel(employees) {
     digitsOnly(employee?.resident_number),
     normalizeCarrier(employee?.mobile_carrier),
     digitsOnly(employee?.phone_number),
-    joinAddress(employee),
+    normalizeText(employee?.address),
+    normalizeText(employee?.address_detail),
     normalizeText(employee?.user_id),
   ]);
 
@@ -61,6 +56,7 @@ export async function downloadEmployeeExcel(employees) {
     setTextCell(worksheetDocument, `E${rowNumber}`, values[4]);
     setTextCell(worksheetDocument, `F${rowNumber}`, values[5]);
     setTextCell(worksheetDocument, `G${rowNumber}`, values[6]);
+    setTextCell(worksheetDocument, `H${rowNumber}`, values[7]);
     EXPECTED_HEADERS.forEach((_, columnIndex) => {
       const column = String.fromCharCode(65 + columnIndex);
       const cell = ensureCell(worksheetDocument, `${column}${rowNumber}`);
@@ -71,7 +67,7 @@ export async function downloadEmployeeExcel(employees) {
   });
 
   const dimension = worksheetDocument.getElementsByTagNameNS(SPREADSHEET_NS, "dimension")[0];
-  dimension?.setAttribute("ref", `A1:G${Math.max(1002, rows.length + 2)}`);
+  dimension?.setAttribute("ref", `A1:H${Math.max(1002, rows.length + 2)}`);
   zip.file(worksheetPath, serializeXml(worksheetDocument));
 
   const today = new Date();
@@ -113,7 +109,7 @@ export async function parseEmployeeExcel(file) {
   const sheet = workbook.Sheets["직원등록"];
   if (!sheet) throw new Error("'직원등록' 시트를 찾을 수 없습니다.");
 
-  const range = window.XLSX.utils.decode_range(sheet["!ref"] || "A1:G1");
+  const range = window.XLSX.utils.decode_range(sheet["!ref"] || "A1:H1");
   let headerRow = -1;
   for (let row = range.s.r; row <= Math.min(range.e.r, range.s.r + 10); row += 1) {
     const headers = EXPECTED_HEADERS.map((_, column) => normalizeText(cellAt(sheet, row, column)?.v));
@@ -123,7 +119,7 @@ export async function parseEmployeeExcel(file) {
     }
   }
   if (headerRow < 0) {
-    throw new Error("번호, 이름, 주민등록번호, 통신사, 전화번호, 주소, 아이디 헤더를 찾을 수 없습니다.");
+    throw new Error("번호, 이름, 주민등록번호, 통신사, 전화번호, 주소, 상세주소, 아이디 헤더를 찾을 수 없습니다.");
   }
 
   const employees = [];
@@ -134,7 +130,7 @@ export async function parseEmployeeExcel(file) {
   const userIdRows = new Map();
 
   for (let row = headerRow + 1; row <= range.e.r; row += 1) {
-    const cells = Array.from({ length: 7 }, (_, column) => cellAt(sheet, row, column));
+    const cells = Array.from({ length: 8 }, (_, column) => cellAt(sheet, row, column));
     if (!cells.some((cell) => normalizeText(cell?.v))) continue;
 
     const residentDigits = getDigits(cells[2], 13);
@@ -145,7 +141,8 @@ export async function parseEmployeeExcel(file) {
       mobile_carrier: normalizeCarrier(cells[3]?.v),
       phone_number: formatPhoneNumber(phoneDigits),
       address: normalizeText(cells[5]?.v),
-      user_id: normalizeText(cells[6]?.v),
+      address_detail: normalizeText(cells[6]?.v),
+      user_id: normalizeText(cells[7]?.v),
     };
 
     const employeeNumber = normalizeText(cells[0]?.v) || String(row - headerRow);

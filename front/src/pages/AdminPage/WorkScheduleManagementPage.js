@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Badge, Box, Button, HStack, useToast } from "@chakra-ui/react";
+import { Badge, Box, Button, SimpleGrid, useToast } from "@chakra-ui/react";
 import { FiRefreshCw, FiSave } from "react-icons/fi";
 
 import { getAdminWorkPlaceList } from "../../features/admin/work_place/api/adminWorkPlace";
@@ -51,8 +51,10 @@ export default function WorkScheduleManagementPage() {
   };
 
   const scheduleActions = (
-    <HStack flexWrap="wrap" justify={{ base: "flex-start", lg: "flex-end" }}>
+    <SimpleGrid w={{ base: "100%", lg: "auto" }} columns={{ base: 2, lg: schedule.changeCount > 0 ? 3 : 2 }} spacing={2}>
       <Button
+        w="100%"
+        minW={0}
         size="sm"
         colorScheme="blue"
         variant="outline"
@@ -65,11 +67,13 @@ export default function WorkScheduleManagementPage() {
         최근 근무 덮어쓰기
       </Button>
       {schedule.changeCount > 0 && (
-        <Button leftIcon={<FiRefreshCw />} variant="outline" onClick={schedule.reload} isDisabled={schedule.saving || editing}>
+        <Button w="100%" minW={0} size="sm" leftIcon={<FiRefreshCw />} variant="outline" onClick={schedule.reload} isDisabled={schedule.saving || editing}>
           변경 취소
         </Button>
       )}
       <Button
+        w="100%"
+        minW={0}
         size="sm"
         colorScheme="blue"
         leftIcon={<FiSave />}
@@ -79,7 +83,7 @@ export default function WorkScheduleManagementPage() {
       >
         일괄 저장 {schedule.changeCount > 0 && <Badge ml={2}>{schedule.changeCount}</Badge>}
       </Button>
-    </HStack>
+    </SimpleGrid>
   );
 
   return (

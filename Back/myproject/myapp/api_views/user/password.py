@@ -50,16 +50,28 @@ class UserPasswordChangeAPIView(APIView):
         new_password_confirm = request.data.get("new_password_confirm")
 
         if not current_password or not new_password or not new_password_confirm:
-            return Response({"success": False}, status=status.HTTP_400_BAD_REQUEST)
+            return Response(
+                {"success": False, "message": "Enter your current password, new password, and password confirmation."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
 
         if not check_password(current_password, user.password):
-            return Response({"success": False}, status=status.HTTP_400_BAD_REQUEST)
+            return Response(
+                {"success": False, "message": "The current password is incorrect."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
 
         if new_password != new_password_confirm:
-            return Response({"success": False}, status=status.HTTP_400_BAD_REQUEST)
+            return Response(
+                {"success": False, "message": "The new password and confirmation do not match."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
 
         if check_password(new_password, user.password):
-            return Response({"success": False}, status=status.HTTP_400_BAD_REQUEST)
+            return Response(
+                {"success": False, "message": "The new password must differ from the current password."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
 
         user.password = new_password
         user.must_change_password = False

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Badge, Box, Button, Flex, Heading, HStack, Input, Select, SimpleGrid, Table, Tbody, Td, Text, Th, Thead, Tr, VStack } from "@chakra-ui/react";
+import { Badge, Box, Button, Flex, Grid, Heading, HStack, Input, Select, SimpleGrid, Stack, Table, Tbody, Td, Text, Th, Thead, Tr, VStack } from "@chakra-ui/react";
 import { FiChevronLeft, FiChevronRight, FiEdit2, FiPlus, FiSave, FiTrash2, FiX } from "react-icons/fi";
 
 import { getScheduleStatus, SCHEDULE_STATUSES } from "../constants/scheduleStatus";
@@ -120,33 +120,46 @@ export default function AdminWeekScheduleTable({ data, selectedDate, workPlaces,
   const applyEditing = () => { const rows = visibleUsers.map((user) => ({ user, draftDays: draftRows[user.user_uuid] })); if (onApplyRows(rows, [editDate]) !== false) cancelEditing(); };
 
   return <Box>
-    <HStack mb={3} px={{ base: 4, md: 6 }} py={3} bg="white" borderWidth="1px" borderColor="gray.200" borderRadius="xl" justify="space-between" align="center" flexWrap="wrap" spacing={3}>
-      <HStack spacing={2} flexWrap="wrap" flex="1" minW={0}>
-      <Input aria-label="직원 이름 검색" size="sm" w={{ base: "100%", md: "180px" }} bg="white" placeholder="직원 이름 검색" value={nameFilter} onChange={(e) => setNameFilter(e.target.value)} isDisabled={editing} />
-      <Select aria-label="근무지 필터" size="sm" w="150px" bg="white" value={placeFilter} onChange={(e) => setPlaceFilter(e.target.value)} isDisabled={editing}><option value="">전체 근무지</option>{placeNames.map((name) => <option key={name} value={name}>{name}</option>)}</Select>
-      <Select aria-label="근무 상태 필터" size="sm" w="120px" bg="white" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} isDisabled={editing}><option value="">전체 상태</option>{SCHEDULE_STATUSES.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}</Select>
-
-    </HStack>
-      {actionControls}
-    </HStack>
+    <Stack mb={3} px={{ base: 4, md: 6 }} py={3} bg="white" borderWidth="1px" borderColor="gray.200" borderRadius="xl" direction={{ base: "column", lg: "row" }} align={{ base: "stretch", lg: "center" }} justify="space-between" spacing={3}>
+      <Box flex="1" minW={0}>
+        <Input aria-label="직원 이름 검색" size="sm" w={{ base: "100%", lg: "180px" }} bg="white" placeholder="직원 이름 검색" value={nameFilter} onChange={(e) => setNameFilter(e.target.value)} isDisabled={editing} />
+        <SimpleGrid display={{ base: "grid", lg: "inline-grid" }} columns={2} spacing={2} mt={{ base: 2, lg: 0 }} ml={{ base: 0, lg: 2 }} verticalAlign="top">
+          <Select aria-label="근무지 필터" size="sm" w={{ base: "100%", lg: "150px" }} minW={0} bg="white" value={placeFilter} onChange={(e) => setPlaceFilter(e.target.value)} isDisabled={editing}><option value="">전체 근무지</option>{placeNames.map((name) => <option key={name} value={name}>{name}</option>)}</Select>
+          <Select aria-label="근무 상태 필터" size="sm" w={{ base: "100%", lg: "120px" }} minW={0} bg="white" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} isDisabled={editing}><option value="">전체 상태</option>{SCHEDULE_STATUSES.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}</Select>
+        </SimpleGrid>
+      </Box>
+      <Box w={{ base: "100%", lg: "auto" }} sx={{ "> div": { width: { base: "100%", lg: "auto" } } }}>
+        {actionControls}
+      </Box>
+    </Stack>
     <Box bg="white" borderWidth="1px" borderRadius="xl" overflow="hidden">
-      <Flex px={6} py={5} minH="72px" borderBottomWidth="1px" borderColor="gray.100" justify="space-between" align="center" gap={4} flexWrap="wrap">
-        <HStack spacing={3}>
-          <Heading as="h2" size="sm">근무표</Heading>
-          <Badge px={2.5} py={1} borderRadius="full" colorScheme="blue">{filteredUsers.length}명</Badge>
+      <VStack display={{ base: "flex", md: "none" }} align="stretch" spacing={3} px={4} py={4} borderBottomWidth="1px" borderColor="gray.100">
+        <HStack justify="space-between">
+          <HStack spacing={2}>
+            <Heading as="h2" size="sm">근무표</Heading>
+            <Badge px={2.5} py={1} borderRadius="full" colorScheme="blue">{filteredUsers.length}명</Badge>
+          </HStack>
+          {!editing && <TodayButton showIcon={false} isDisabled={dateChangeDisabled} onClick={() => onDateChange(toLocalDateValue())} />}
+          {editing && <Badge colorScheme="blue">{visibleUsers.length}명 편집 중</Badge>}
         </HStack>
-        <HStack spacing={2} flexWrap="wrap" justify="flex-end">
-        <HStack spacing={1}>
+        <Grid templateColumns="36px minmax(0, 1fr) 36px" gap={2} w="100%">
+          <Button size="sm" variant="outline" w="36px" minW={0} px={0} aria-label="이전 주" isDisabled={dateChangeDisabled} onClick={() => onDateChange(addDaysToDateValue(selectedDate, -7))}><FiChevronLeft /></Button>
+          <WorkScheduleDatePicker w="100%" minW={0} value={selectedDate} onChange={onDateChange} isDisabled={dateChangeDisabled} />
+          <Button size="sm" variant="outline" w="36px" minW={0} px={0} aria-label="다음 주" isDisabled={dateChangeDisabled} onClick={() => onDateChange(addDaysToDateValue(selectedDate, 7))}><FiChevronRight /></Button>
+        </Grid>
+        {editing ? <SimpleGrid columns={2} spacing={2}>
+          <Button w="100%" size="sm" leftIcon={<FiX />} variant="outline" onClick={cancelEditing}>편집 취소</Button>
+          <Button w="100%" size="sm" leftIcon={<FiSave />} colorScheme="blue" onClick={applyEditing}>변경 적용</Button>
+        </SimpleGrid> : <Button w="100%" size="sm" leftIcon={<FiEdit2 />} colorScheme="blue" onClick={startEditing} isDisabled={isBusy || !visibleUsers.length || !dates.includes(selectedDate) || !editDate}>이 날짜 편집</Button>}
+      </VStack>
+      <Flex display={{ base: "none", md: "flex" }} px={6} py={5} minH="72px" borderBottomWidth="1px" borderColor="gray.100" justify="space-between" align="center" gap={4}>
+        <HStack spacing={3}><Heading as="h2" size="sm">근무표</Heading><Badge px={2.5} py={1} borderRadius="full" colorScheme="blue">{filteredUsers.length}명</Badge></HStack>
+        <HStack spacing={2}>
           <Button size="sm" variant="outline" minW="32px" px={0} aria-label="이전 주" isDisabled={dateChangeDisabled} onClick={() => onDateChange(addDaysToDateValue(selectedDate, -7))}><FiChevronLeft /></Button>
           <WorkScheduleDatePicker value={selectedDate} onChange={onDateChange} isDisabled={dateChangeDisabled} />
           <Button size="sm" variant="outline" minW="32px" px={0} aria-label="다음 주" isDisabled={dateChangeDisabled} onClick={() => onDateChange(addDaysToDateValue(selectedDate, 7))}><FiChevronRight /></Button>
-        </HStack>
-        <TodayButton showIcon={false} isDisabled={dateChangeDisabled} onClick={() => onDateChange(toLocalDateValue())} />
-        {editing ? <>
-          <Badge colorScheme="blue">{visibleUsers.length}명 편집 중</Badge>
-          <Button size="sm" leftIcon={<FiX />} variant="outline" onClick={cancelEditing}>편집 취소</Button>
-          <Button size="sm" leftIcon={<FiSave />} colorScheme="blue" onClick={applyEditing}>변경 적용</Button>
-        </> : <Button size="sm" leftIcon={<FiEdit2 />} colorScheme="blue" onClick={startEditing} isDisabled={isBusy || !visibleUsers.length || !dates.includes(selectedDate) || !editDate}>이 날짜 편집</Button>}
+          <TodayButton showIcon={false} isDisabled={dateChangeDisabled} onClick={() => onDateChange(toLocalDateValue())} />
+          {editing ? <><Badge colorScheme="blue">{visibleUsers.length}명 편집 중</Badge><Button size="sm" leftIcon={<FiX />} variant="outline" onClick={cancelEditing}>편집 취소</Button><Button size="sm" leftIcon={<FiSave />} colorScheme="blue" onClick={applyEditing}>변경 적용</Button></> : <Button size="sm" leftIcon={<FiEdit2 />} colorScheme="blue" onClick={startEditing} isDisabled={isBusy || !visibleUsers.length || !dates.includes(selectedDate) || !editDate}>이 날짜 편집</Button>}
         </HStack>
       </Flex>
       <Box p={{ base: 3, md: 6 }}>

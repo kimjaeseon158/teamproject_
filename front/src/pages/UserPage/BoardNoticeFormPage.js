@@ -13,7 +13,51 @@ import NoticeRichTextEditor, { NOTICE_CONTENT_LIMIT } from "../../features/board
 
 const MAX_NOTICE_IMAGES = 5;
 const MAX_NOTICE_IMAGE_SIZE = 5 * 1024 * 1024;
-const NOTICE_IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
+
+const detectImageFormat = async (file) => {
+  const bytes = new Uint8Array(await file.slice(0, 12).arrayBuffer());
+  if (bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) {
+    return { type: "image/jpeg", extension: "jpg" };
+  }
+  if ([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a].every((value, index) => bytes[index] === value)) {
+    return { type: "image/png", extension: "png" };
+  }
+  if (
+    String.fromCharCode(...bytes.slice(0, 4)) === "RIFF" &&
+    String.fromCharCode(...bytes.slice(8, 12)) === "WEBP"
+  ) {
+    return { type: "image/webp", extension: "webp" };
+  }
+  return null;
+};
+
+const normalizeImageFile = async (file) => {
+  const format = await detectImageFormat(file);
+  if (!format) return null;
+  let bitmap;
+  try {
+    bitmap = await createImageBitmap(file);
+    const canvas = document.createElement("canvas");
+    canvas.width = bitmap.width;
+    canvas.height = bitmap.height;
+    const context = canvas.getContext("2d");
+    if (!context) return null;
+    context.drawImage(bitmap, 0, 0);
+    const blob = await new Promise((resolve) =>
+      canvas.toBlob(resolve, format.type, format.type === "image/png" ? undefined : 0.92)
+    );
+    if (!blob) return null;
+    const baseName = file.name.replace(/\.[^.]+$/, "") || "notice-image";
+    return new File([blob], `${baseName}.${format.extension}`, {
+      type: format.type,
+      lastModified: file.lastModified,
+    });
+  } catch {
+    return null;
+  } finally {
+    bitmap?.close?.();
+  }
+};
 
 export default function BoardNoticeFormPage() {
   const { noticeUuid } = useParams();
@@ -74,19 +118,28 @@ export default function BoardNoticeFormPage() {
     }));
   };
 
-  const addContentImages = (files) => {
+  const addContentImages = async (files) => {
     const availableCount = Math.max(0, MAX_NOTICE_IMAGES - existingImages.length - newImages.length);
-    const validFiles = files.filter((file) => {
-      if (!NOTICE_IMAGE_TYPES.has(file.type)) {
-        toast({ title: "지원하지 않는 이미지 형식입니다.", description: "JPG, PNG, WebP 이미지만 등록할 수 있습니다.", status: "warning" });
-        return false;
-      }
+    const sizeValidFiles = files.filter((file) => {
       if (file.size > MAX_NOTICE_IMAGE_SIZE) {
         toast({ title: "이미지 용량이 너무 큽니다.", description: "이미지는 한 장당 5MB 이하로 등록해주세요.", status: "warning" });
         return false;
       }
       return true;
-    }).slice(0, availableCount);
+    });
+    const normalizedFiles = await Promise.all(sizeValidFiles.map(normalizeImageFile));
+    const invalidFormatCount = normalizedFiles.filter((file) => !file).length;
+    if (invalidFormatCount) {
+      toast({ title: "지원하지 않는 이미지 형식입니다.", description: "실제 JPG, PNG, WebP 이미지 파일만 등록할 수 있습니다.", status: "warning" });
+    }
+    const validFiles = normalizedFiles
+      .filter(Boolean)
+      .filter((file) => {
+        if (file.size <= MAX_NOTICE_IMAGE_SIZE) return true;
+        toast({ title: "변환된 이미지 용량이 너무 큽니다.", description: "이미지는 한 장당 5MB 이하로 등록해주세요.", status: "warning" });
+        return false;
+      })
+      .slice(0, availableCount);
 
     if (files.length > availableCount) {
       toast({ title: "이미지는 최대 5장까지 등록할 수 있습니다.", status: "warning" });

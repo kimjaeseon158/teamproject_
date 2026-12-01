@@ -9,9 +9,10 @@ export default function WorkSchedulePagination({ currentPage, totalPages, totalC
   const pages = Array.from({ length: groupEnd - groupStart + 1 }, (_, index) => groupStart + index);
   const firstItem = totalCount ? (currentPage - 1) * pageSize + 1 : 0;
   const lastItem = Math.min(currentPage * pageSize, totalCount);
+  const showPageSize = totalCount > Math.min(...TABLE_PAGE_SIZE_OPTIONS);
 
   return (
-    <Flex position="relative" justify="center" align="center" minH="72px" px={{ base: 4, md: 6 }} py={4} borderTopWidth="1px" borderColor="gray.100">
+    <Flex position="relative" justify={{ base: totalPages > 1 ? "center" : "flex-start", lg: "center" }} align="center" minH={{ base: "60px", md: "72px" }} px={{ base: 4, md: 6 }} py={4} borderTopWidth="1px" borderColor="gray.100">
       <Text position={{ base: "static", lg: "absolute" }} left={{ lg: 6 }} mr={{ base: "auto", lg: 0 }} fontSize="sm" color="gray.500">
         {firstItem}-{lastItem} / 총 {totalCount}명
       </Text>
@@ -28,7 +29,7 @@ export default function WorkSchedulePagination({ currentPage, totalPages, totalC
           다음
         </Button>
       </HStack>}
-      <Select
+      {showPageSize && <Select
         position={{ base: "static", lg: "absolute" }}
         right={{ lg: 6 }}
         ml={{ base: "auto", lg: 0 }}
@@ -40,7 +41,7 @@ export default function WorkSchedulePagination({ currentPage, totalPages, totalC
         aria-label="페이지당 직원 수"
       >
         {TABLE_PAGE_SIZE_OPTIONS.map((size) => <option key={size} value={size}>{size}명씩 보기</option>)}
-      </Select>
+      </Select>}
     </Flex>
   );
 }

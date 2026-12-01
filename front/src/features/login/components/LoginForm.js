@@ -139,7 +139,7 @@ const LoginForm = ({ role, values, errors, loginError, onChange, onSubmit, isLoa
           <Alert status="info" borderRadius="md" fontSize="sm" alignItems="flex-start">
             <AlertIcon mt={1} />
             <Box flex="1">
-              <Text>초기화 요청이 전달되었습니다. 관리자 승인 후 주민등록번호 앞 6자리로 로그인하면 새 비밀번호 변경 화면으로 이동합니다.</Text>
+              <Text>요청이 완료되었습니다. 관리자 승인 후 다시 로그인해 주세요.</Text>
               <Button mt={3} size="sm" colorScheme="blue" variant="outline" onClick={() => { onRetryAfterApproval?.(values.id); setResetRequestedFor(""); }}>
                 관리자 승인 완료 후 다시 시도
               </Button>

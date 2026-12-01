@@ -53,6 +53,7 @@ export default function WorkScheduleManagementPage() {
   const scheduleActions = (
     <SimpleGrid w={{ base: "100%", lg: "auto" }} columns={{ base: 2, lg: schedule.changeCount > 0 ? 3 : 2 }} spacing={2}>
       <Button
+        display={{ base: schedule.changeCount > 0 ? "none" : "inline-flex", md: "inline-flex" }}
         w="100%"
         minW={0}
         size="sm"

@@ -13,7 +13,6 @@ export default function PasswordResetModal({ isOpen, onClose, initialUserId, onS
   const [userId, setUserId] = useState(initialUserId || "");
   const [residentNumber, setResidentNumber] = useState("");
   const [submitted, setSubmitted] = useState(false);
-  const [submittedMessage, setSubmittedMessage] = useState("");
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
@@ -21,19 +20,18 @@ export default function PasswordResetModal({ isOpen, onClose, initialUserId, onS
       setUserId(initialUserId || "");
       setResidentNumber("");
       setSubmitted(false);
-      setSubmittedMessage("");
     }
   }, [initialUserId, isOpen]);
 
   const handleSubmit = async (event) => {
     event.preventDefault();
+    event.stopPropagation();
     if (!userId.trim() || residentNumber.replace(/\D/g, "").length !== 13) return;
     setLoading(true);
     try {
       const result = await requestPasswordReset({ userId, residentNumber });
       if (!result?.accepted) return;
       toast.closeAll();
-      setSubmittedMessage(result?.message || result?.detail || ERROR_MESSAGES.passwordReset.requestAccepted);
       setSubmitted(true);
       onSubmitted?.(userId);
     } catch (error) {
@@ -53,7 +51,7 @@ export default function PasswordResetModal({ isOpen, onClose, initialUserId, onS
           {submitted ? (
             <Alert status="success" alignItems="flex-start"><AlertIcon />
               <Text fontSize="sm" lineHeight="1.7" wordBreak="keep-all" overflowWrap="break-word">
-                {submittedMessage || "초기화 요청을 전달했습니다."} 관리자 승인 후 주민등록번호 앞 6자리로 로그인해 주세요.
+                요청이 완료되었습니다. 관리자 승인 후 주민등록번호 앞 6자리로 로그인해 주세요.
               </Text>
             </Alert>
           ) : (

@@ -21,6 +21,13 @@ export const ERROR_MESSAGES = {
     alreadyProcessed: "이미 처리된 초기화 요청입니다.",
     notFound: "초기화 요청을 찾을 수 없습니다.",
   },
+  passwordChange: {
+    requiredFields: "초기 비밀번호와 새 비밀번호를 모두 입력해 주세요.",
+    incorrectCurrentPassword: "초기 비밀번호가 올바르지 않습니다.",
+    confirmationMismatch: "새 비밀번호와 비밀번호 확인이 일치하지 않습니다.",
+    sameAsCurrent: "새 비밀번호는 초기 비밀번호와 다르게 설정해 주세요.",
+    failed: "비밀번호 변경에 실패했습니다.",
+  },
   workRegistration: {
     requiredFields: "근무지와 출퇴근 시간을 모두 입력해 주세요.",
     duplicate: "이미 등록된 근무 정보가 있습니다.",

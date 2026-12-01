@@ -58,13 +58,13 @@ export default function PasswordResetRequestSection({ onCountChange }) {
     if (!selected?.request_uuid) return;
     setApproving(selected.request_uuid);
     try {
-      const result = await approvePasswordResetRequest(selected.request_uuid, { toast });
+      await approvePasswordResetRequest(selected.request_uuid, { toast });
       disclosure.onClose();
       setSelected(null);
       await load();
       toast({
         title: "비밀번호 초기화 완료",
-        description: result?.message || result?.detail || `${selected.user_name}님의 비밀번호를 주민등록번호 앞 6자리로 초기화했습니다. 기존 로그인 세션은 종료되며, 다음 로그인 시 새 비밀번호로 변경해야 합니다.`,
+        description: `${selected.user_name}님의 비밀번호를 초기화했습니다.`,
         status: "success",
         isClosable: true,
       });
@@ -103,7 +103,7 @@ export default function PasswordResetRequestSection({ onCountChange }) {
       />
       <AlertDialog isOpen={disclosure.isOpen} onClose={disclosure.onClose} isCentered>
         <AlertDialogOverlay><AlertDialogContent><AlertDialogHeader>비밀번호 초기화 승인</AlertDialogHeader><AlertDialogBody>
-          <Text><strong>{selected?.user_name}</strong>님의 비밀번호를 주민등록번호 앞 6자리로 초기화합니다. 기존 로그인 세션과 로그인 실패 횟수가 초기화되며, 다음 로그인 시 새 비밀번호로 변경해야 합니다.</Text>
+          <Text><strong>{selected?.user_name}</strong>님의 비밀번호를 초기화할까요?<br />초기 비밀번호는 주민등록번호 앞 6자리입니다.</Text>
         </AlertDialogBody><AlertDialogFooter><Button onClick={disclosure.onClose} isDisabled={!!approving}>취소</Button><Button ml={3} colorScheme="blue" onClick={approve} isLoading={approving === selected?.request_uuid}>승인</Button></AlertDialogFooter></AlertDialogContent></AlertDialogOverlay>
       </AlertDialog>
     </Box>
